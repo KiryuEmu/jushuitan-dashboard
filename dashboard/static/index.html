@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聚水潭数据看板</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Cpath d='M8 22V13M14 22V9M20 22V16M26 22V11' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">聚</span>
+    <div>
+      <h1>聚水潭数据看板</h1>
+      <p class="sub">内置抓取插件 · 抓完自动可视化</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" id="server-time">—</span>
+    <span class="pill" id="source-pill">未连接</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>数据源<span class="muted" id="source-count"></span></h2>
+        <button class="link" id="refresh-sources">重新扫描</button>
+      </div>
+      <ul class="source-list" id="source-list"></ul>
+      <p class="hint" id="dirs"></p>
+      <p class="hint">点某个数据源右侧的「打开」可在资源管理器里定位文件；点上面的目录可直接打开文件夹。</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>抓取数据</h2></div>
+      <label class="field-label" for="scrape-engine">抓取引擎</label>
+      <select id="scrape-engine"></select>
+      <p class="hint" id="engine-hint"></p>
+
+      <label class="field-label" for="scrape-dataset">数据集</label>
+      <select id="scrape-dataset"></select>
+
+      <div class="row2">
+        <div>
+          <label class="field-label" for="scrape-days">最近天数</label>
+          <input id="scrape-days" type="number" min="1" max="90" value="7">
+        </div>
+        <div>
+          <label class="field-label" for="scrape-pages">最多页数</label>
+          <input id="scrape-pages" type="number" min="1" max="2000" value="200">
+        </div>
+      </div>
+
+      <label class="check" id="scrape-inc-wrap">
+        <input type="checkbox" id="scrape-incremental"> 增量抓取(从上次断点继续)
+      </label>
+
+      <div class="login-box" id="web-login" hidden>
+        <div class="login-head">
+          <span class="login-title">聚水潭官方登录</span>
+          <span class="badge" id="login-badge">读取中…</span>
+        </div>
+        <p class="hint" id="login-detail">登录态只保存在本机, 用来抓你自己的数据。</p>
+        <div class="row2">
+          <div>
+            <label class="field-label" for="login-mode">登录方式</label>
+            <select id="login-mode">
+              <option value="password">账号密码</option>
+              <option value="qr">扫码登录</option>
+              <option value="sms">短信验证</option>
+              <option value="manual">手动(窗口里自己点)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="login-timeout">等待秒数</label>
+            <input id="login-timeout" type="number" min="30" max="900" value="300">
+          </div>
+        </div>
+        <div id="login-cred">
+          <input id="login-user" placeholder="登录账号(邮箱 / 手机号)" autocomplete="username">
+          <input id="login-pass" type="password" placeholder="登录密码" autocomplete="current-password">
+        </div>
+        <button class="ghost" id="login-start">打开登录窗口</button>
+        <div class="row2" id="login-actions" hidden>
+          <button class="ghost" id="login-confirm">我已登录完成</button>
+          <button class="ghost danger" id="login-cancel">取消</button>
+        </div>
+        <pre id="login-log" hidden></pre>
+
+        <details class="record-box" id="web-record">
+          <summary class="record-summary">高级: 录制其它列表(可选, 订单不用录)</summary>
+          <p class="hint">只有内置的订单列表以外、想抓的页面(比如出库单/售后单)才需要录制: 点「打开录制窗口」,
+            在弹出的浏览器里点开要抓的列表、翻一页, 再点「完成录制」。</p>
+          <div class="login-head">
+            <span class="login-title">录制列表</span>
+            <span class="badge" id="record-badge" hidden>读取中…</span>
+          </div>
+          <p class="hint" id="record-detail">还没有录制数据集: 点「打开录制窗口」, 在弹出的浏览器里点开要抓的列表, 再点「完成录制」。</p>
+          <div class="row2">
+            <div>
+              <label class="field-label" for="record-name">数据集名称</label>
+              <input id="record-name" maxlength="40" value="orders" placeholder="例如 orders">
+            </div>
+            <div>
+              <label class="field-label" for="record-start-url">起始地址(可留空)</label>
+              <input id="record-start-url" placeholder="留空用登录页">
+            </div>
+          </div>
+          <button class="ghost" id="record-start">打开录制窗口</button>
+          <div class="row2" id="record-actions" hidden>
+            <button class="ghost" id="record-confirm">完成录制</button>
+            <button class="ghost danger" id="record-cancel">取消</button>
+          </div>
+          <pre id="record-log" hidden></pre>
+        </details>
+      </div>
+
+      <div class="preflight-box" id="preflight-box" hidden>
+        <div class="preflight-head">
+          <span class="login-title">抓取前自检</span>
+          <span class="badge" id="preflight-badge">待检查</span>
+        </div>
+        <p class="hint" id="preflight-summary"></p>
+        <ul class="preflight-list" id="preflight-list"></ul>
+      </div>
+      <button class="ghost full" id="preflight-run">抓取前自检</button>
+      <button class="primary" id="scrape-start">开始抓取</button>
+      <p class="hint">点击「开始抓取」时会先自动自检(环境/登录态/数据集/接口实测), 通过才真正开始抓取。抓取结果会写进 Daily IO, 完成后自动刷新数据源。</p>
+
+      <div class="job" id="job-box" hidden>
+        <div class="job-head">
+          <span class="badge" id="job-status">运行中</span>
+          <button class="link danger" id="job-cancel">取消</button>
+        </div>
+        <pre id="job-log"></pre>
+      </div>
+    </section>
+
+    <section class="panel" id="report-panel">
+      <div class="panel-head"><h2>销售日报</h2></div>
+      <label class="field-label" for="report-source">订单数据源</label>
+      <select id="report-source"></select>
+      <label class="field-label">成本表(自动读取)</label>
+      <p class="hint report-cost-auto" id="report-cost-note">自动读取固定成本表 商品成本价.xlsx(每次抓取成功后直接替换)。</p>
+      <div class="row2">
+        <div>
+          <label class="field-label" for="report-date">统计日期(留空=最新)</label>
+          <input type="date" id="report-date">
+        </div>
+        <div>
+          <label class="field-label" for="report-scope">范围</label>
+          <select id="report-scope">
+            <option value="day">指定日期(留空取今天/最新一天)</option>
+            <option value="all">全部日期</option>
+          </select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="report-exclude" checked> 排除取消/作废状态订单</label>
+      <button class="primary" id="report-run">生成销售日报 Excel</button>
+      <p class="hint">输出到 Daily IO, 含「日报汇总 / 商品明细 / 商品汇总 / 说明」4 个 sheet:
+        店铺名称、当日总销售额、各商品名称/销量/单价/销售额、单商品成本价、当日利润与毛利率。</p>
+      <div id="report-result" hidden></div>
+    </section>
+  </aside>
+
+  <main class="content">
+    <section class="filters">
+      <div class="filter">
+        <span class="filter-label">当前数据源</span>
+        <strong id="current-source">—</strong>
+      </div>
+      <div class="filter">
+        <label class="filter-label" for="f-start">开始日期</label>
+        <input type="date" id="f-start">
+      </div>
+      <div class="filter">
+        <label class="filter-label" for="f-end">结束日期</label>
+        <input type="date" id="f-end">
+      </div>
+      <div class="filter">
+        <label class="filter-label" for="f-date">日期字段</label>
+        <select id="f-date"><option value="">自动识别</option></select>
+      </div>
+      <div class="filter">
+        <label class="filter-label" for="f-amount">金额字段</label>
+        <select id="f-amount"><option value="">自动识别</option></select>
+      </div>
+      <div class="filter">
+        <label class="filter-label" for="f-category">分类字段</label>
+        <select id="f-category"><option value="">自动识别</option></select>
+      </div>
+      <div class="filter-actions">
+        <button class="ghost" id="screen-btn" title="将当前筛选后的数据全屏展示, 分辨率自动适应">大屏展示</button>
+        <button class="ghost" id="f-reset">重置</button>
+      </div>
+    </section>
+    <p class="hint profit-hint" id="profit-hint" hidden></p>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="charts">
+      <div class="chart-card wide">
+        <div class="chart-head"><h3>按日期趋势</h3><span class="muted" id="trend-meta"></span></div>
+        <div class="chart" id="chart-trend"></div>
+      </div>
+      <div class="chart-card wide" id="map-card" hidden>
+        <div class="chart-head">
+          <h3 id="title-map">收货地分布</h3>
+          <div class="map-tools">
+            <span class="muted" id="map-meta"></span>
+            <div class="seg" id="map-mode" role="group" aria-label="切换显示方式">
+              <button type="button" class="seg-btn active" data-mode="map">地图</button>
+              <button type="button" class="seg-btn" data-mode="pie">饼图</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart" id="chart-map"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3 id="title-cat2">金额贡献</h3></div>
+        <div class="chart" id="chart-bars"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3 id="title-cat">分类占比</h3></div>
+        <div class="chart" id="chart-donut"></div>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="table-head">
+        <h3>数据明细<span class="muted" id="table-count"></span></h3>
+        <div class="table-tools">
+          <input id="search" type="search" placeholder="搜索全部字段…">
+          <button class="ghost" id="export">导出 CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="data-table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="pager">
+        <button class="ghost" id="prev">上一页</button>
+        <span id="page-info" class="muted"></span>
+        <button class="ghost" id="next">下一页</button>
+        <select id="page-size" title="每页条数">
+          <option value="20">20 条/页</option>
+          <option value="50">50 条/页</option>
+          <option value="100">100 条/页</option>
+        </select>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="loading" id="loading" hidden><span class="spinner"></span></div>
+
+<!-- 大屏展示: 1920x1080 设计稿, 打开时按当前窗口大小等比缩放, 适配任意分辨率 -->
+<div class="bigscreen" id="bigscreen" hidden>
+  <div class="bs-stage" id="bs-stage">
+    <header class="bs-head">
+      <div>
+        <h2>聚水潭数据看板 · 大屏展示</h2>
+        <p class="bs-sub" id="bs-sub"></p>
+      </div>
+      <div class="bs-head-right">
+        <span id="bs-clock"></span>
+        <button type="button" class="bs-exit" id="bs-exit">退出大屏 (Esc)</button>
+      </div>
+    </header>
+    <section class="kpis bs-kpis" id="bs-kpis"></section>
+    <section class="bs-grid">
+      <div class="bs-card bs-trend">
+        <div class="chart-head"><h3>按日期趋势</h3><span class="muted" id="bs-trend-meta"></span></div>
+        <div class="chart" id="bs-trend"></div>
+      </div>
+      <div class="bs-card" id="bs-map-card" hidden>
+        <div class="chart-head">
+          <h3 id="bs-map-title">收货地分布</h3>
+          <div class="bs-map-tools">
+            <span class="muted" id="bs-map-meta"></span>
+            <div class="seg" id="bs-map-mode" role="group" aria-label="切换大屏地图显示方式">
+              <button type="button" class="seg-btn active" data-mode="map">地图</button>
+              <button type="button" class="seg-btn" data-mode="pie">饼图</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart" id="bs-map"></div>
+      </div>
+      <div class="bs-card">
+        <div class="chart-head"><h3 id="bs-cat-title">分类占比</h3></div>
+        <div class="chart" id="bs-donut"></div>
+      </div>
+      <div class="bs-card">
+        <div class="chart-head"><h3 id="bs-bars-title">金额贡献</h3></div>
+        <div class="chart" id="bs-bars"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="/china-map.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
