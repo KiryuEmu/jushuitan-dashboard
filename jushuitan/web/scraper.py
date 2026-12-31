@@ -214,34 +214,67 @@ class WebScraper(object):
                 "total": total, "duplicates": duplicates, "stop_reason": stop_reason}
 
     # ---- 纯页面表格(兜底) ----
+    @staticmethod
+    def _take_table_rows(rows: List[Dict[str, Any]], seen: set, rows_out: List[Dict[str, Any]]) -> int:
+        """把一屏表格行按内容去重后追加, 返回本屏新增行数。"""
+        fresh = 0
+        for row in rows:
+            key = json.dumps(row, sort_keys=True, ensure_ascii=False)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows_out.append(row)
+            fresh += 1
+        return fresh
+
     def dom_pull(self, url: str, table_selector: str = "table",
                  next_selector: str = "", max_pages: int = 60,
-                 page_wait_ms: int = 1200) -> Dict[str, Any]:
+                 page_wait_ms: int = 1200,
+                 ready_timeout_ms: int = 8000) -> Dict[str, Any]:
+        """抓取页面表格, 支持异步渲染和翻页。
+
+        页面/表格常由前端在 DOMContentLoaded 之后异步填充, 固定 sleep 在机器繁忙时
+        可能早于首屏数据到达(得到 0 行)或早于下一页到达(重复读到旧页)。这里先轮询
+        表格, 等首屏非空; 点击下一页后等表格内容真正变化, 再留 page_wait_ms 让新页
+        渲染稳定。若等待超时仍无新行则停止, 不会反复点击或把旧页重复计入。
+        """
         page = self.session.goto(url)
-        page.wait_for_timeout(page_wait_ms)
         rows: List[Dict[str, Any]] = []
-        seen = set()
+        seen: set = set()
         pages = 0
+        previous_sig: Optional[str] = None
+        timeout_ms = max(int(ready_timeout_ms), int(page_wait_ms), 1)
         for _ in range(max_pages):
             pages += 1
-            data = page.evaluate(DOM_EXTRACT_JS, table_selector)
-            fresh = 0
-            for row in data.get("rows", []):
-                key = json.dumps(row, sort_keys=True, ensure_ascii=False)
-                if key in seen:
-                    continue
-                seen.add(key)
-                rows.append(row)
-                fresh += 1
-            log("表格第 {} 屏: {} 行(新增 {})".format(pages, len(data.get("rows", [])), fresh))
-            if not data.get("rows"):
+            current: List[Dict[str, Any]] = []
+            sig = ""
+            deadline = time.monotonic() + timeout_ms / 1000.0
+            while True:
+                data = page.evaluate(DOM_EXTRACT_JS, table_selector)
+                current = data.get("rows", []) or []
+                sig = json.dumps(current, sort_keys=True, ensure_ascii=False)
+                if current and sig != previous_sig:
+                    break
+                if time.monotonic() >= deadline:
+                    break
+                page.wait_for_timeout(80)
+            if current and sig != previous_sig:
+                # 内容已变化, 给异步组件留出渲染稳定的时间后取最终快照。
+                page.wait_for_timeout(page_wait_ms)
+                data = page.evaluate(DOM_EXTRACT_JS, table_selector)
+                current = data.get("rows", []) or []
+            fresh = self._take_table_rows(current, seen, rows)
+            log("表格第 {} 屏: {} 行(新增 {})".format(pages, len(current), fresh))
+            if not current:
                 break  # 翻到空屏说明没有下一页了
+            if not fresh:
+                break  # 等待超时后仍读到与上屏相同的数据(或全部重复), 不空转点击
             if not next_selector:
                 break
+            previous_sig = json.dumps(current, sort_keys=True, ensure_ascii=False)
             clicked = page.evaluate(DOM_NEXT_JS, next_selector)
             if not clicked:
                 break
-            page.wait_for_timeout(page_wait_ms)
         return {"rows": rows, "pages": pages, "total": len(rows), "duplicates": 0, "stop_reason": ""}
 
 

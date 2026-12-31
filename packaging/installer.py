@@ -69,7 +69,7 @@ def app_version() -> str:
                 return m.group(1)
         except OSError:
             pass
-    return "1.1.6"
+    return "1.1.7"
 
 
 def payload_path(override: str = "") -> Path:

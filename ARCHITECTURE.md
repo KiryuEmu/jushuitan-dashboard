@@ -123,7 +123,7 @@ jushuitan-scraper/
 
 ## 五、兼容性与升级冗余设计
 
-- **版本号唯一来源**: `jushuitan/__init__.py` 的 `__version__`(当前版本 1.1.6); `build_exe.py` 读取它生成 `聚水潭数据看板_v<版本>_win64.zip` 和 `聚水潭数据看板_安装程序_v<版本>.exe`; `packaging/version_info.txt`、`version_info_installer.txt` 同步维护。看板 `/api/health` 与安装程序 `--version` 返回同一版本。
+- **版本号唯一来源**: `jushuitan/__init__.py` 的 `__version__`(当前版本 1.1.7); `build_exe.py` 读取它生成 `聚水潭数据看板_v<版本>_win64.zip` 和 `聚水潭数据看板_安装程序_v<版本>.exe`; `packaging/version_info.txt`、`version_info_installer.txt` 同步维护。看板 `/api/health` 与安装程序 `--version` 返回同一版本。
 - **旧入口全部保留**: `jst.py` / `jst_web.py` / `daily_report.py` 只是 shim, 旧命令、旧批处理、旧测试无需改动; 新代码请直接 import `jushuitan.*`。
 - **看板 app.py 门面**: 旧全局变量与函数名(如 `DATA_DIRS`、`SOURCE_CACHE`、`WEB_LOGIN`、`build_scrape_cmd`、`DashboardHandler`)保留为可读写包装, `test_dashboard.py` 仍按路径加载 `dashboard/app.py` 并能注入配置。
 - **升级不动用户数据**: `build_exe.py` 先构建到 `build/dist`(干净), 发布 zip 只从那里打包; 合并到 `dist/聚水潭数据看板/` 时只替换程序目录(`_internal`/exe/说明), `config.ini`、`web_config.ini` 已存在则保留, `Daily IO/`、`web_profiles/`、`dashboard.log` 完全不动。

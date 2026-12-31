@@ -30,7 +30,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-VERSION = "1.1.6"
+VERSION = "1.1.7"
 APP_ID = "jushuitan-dashboard"
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
