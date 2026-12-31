@@ -212,6 +212,8 @@ python dashboard\test_dashboard.py
 抓取前自检各项通过-失败-跳过路径, 自动修复临时目录/目录/过期与损坏 Cookie/成本-利润-利润率派生字段与加权聚合/成本表固定文件名-原子替换-缓存重读-日报自动读取),
 最后打印 `通过 N 项, 失败 M 项`。登录与录制的用例用桩进程模拟窗口, 不会真的打开浏览器、也不需要账号。
 
+打包前还会运行 `python -X utf8 packaging/test_installer_gui.py`(13 项): 在 100%/125%/150%/175%/200% DPI 缩放下检查安装窗口「开始安装」与卸载窗口「卸载」按钮可见且在窗口边界内; 只构建界面, 不会真的安装。
+
 ```bat
 python dashboard\make_demo.py --out "demo data" --orders 1500 --days 60
 ```
@@ -286,7 +288,7 @@ python dashboard\make_demo.py --out "demo data" --orders 1500 --days 60
 极少数安全软件会拦截外部程序调用资源管理器, 可手动打开 `Daily IO` 目录。
 
 **换一台电脑怎么安装? 怎么卸载?**
-把 `dist\聚水潭数据看板_安装程序_v1.1.7.exe` 拷过去双击, 选安装目录后点「开始安装」;
+把 `dist\聚水潭数据看板_安装程序_v1.1.8.exe` 拷过去双击, 选安装目录后点「开始安装」;
 装完桌面/开始菜单会有快捷方式, 双击启动看板, 首次使用在软件内登录一次聚水潭即可。
 **覆盖升级**: 已装过旧版本时, 直接运行新版安装程序即可 —— 它会默认选中原来的安装目录(注册表里的
 `InstallLocation`), 界面提示「检测到已安装 vX：直接点开始安装即覆盖升级」。安装前自动停止正在运行的看板,
@@ -298,6 +300,8 @@ python dashboard\make_demo.py --out "demo data" --orders 1500 --days 60
 `使用说明.txt`、`runtime_tmp`、`dashboard.log` 及目录里其它非数据文件)和卸载程序自身都会删除;
 取消勾选「保留我的数据」则整个安装目录一并删除。**旧版本的 `卸载.exe` 本身仍是旧程序**, 需要运行一次
 v1.1.4 安装程序覆盖升级后才会被替换成修复后的卸载程序; 旧版无论用哪种方式启动都会先尝试自动卸载。
+**高 DPI 下看不到「开始安装」按钮?** v1.1.8 已修复: 旧版安装窗口写死高度, 在 125% 及以上显示缩放下底部按钮会被挤出窗口。请使用 v1.1.8 安装程序; 仍在使用旧版时可临时把 Windows 显示缩放调到 100% 完成安装。新版窗口按内容自动调整高度, 下方按钮条优先保留。
+
 安装包未签名, 首次运行 SmartScreen 点「更多信息 → 仍要运行」。发布包不含任何登录 Cookie 与抓取数据。
 
 **安全?**
@@ -322,6 +326,7 @@ v1.1.4 安装程序覆盖升级后才会被替换成修复后的卸载程序; �
 | `dashboard/static/app.js` | 交互 + 手写 SVG 图表(含收货地分布地图/饼图) + 大屏展示 |
 | `dashboard/static/china-map.js` | 中国省级地图 SVG 路径数据(DataV 阿里云 GeoJSON 简化, 离线可用) |
 | `dashboard/test_dashboard.py` | 离线自测(549 项) |
+| `packaging/test_installer_gui.py` | 安装/卸载窗口高 DPI 按钮可见性回归(13 项) |
 | `dashboard/make_demo.py` | 生成演示数据 |
 | `dashboard/shots/` | 本地生成的界面截图（可能包含运行数据，默认 `.gitignore` 不入库）；产品汇总文档中另有脱敏的演示截图 |
 | `daily_report.py` | 销售日报生成(看板 /api/report 与命令行共用) |
@@ -348,19 +353,19 @@ v1.1.4 安装程序覆盖升级后才会被替换成修复后的卸载程序; �
 
 - `dist/聚水潭数据看板/聚水潭数据看板.exe`: 双击即可启动, 浏览器自动打开 `http://127.0.0.1:8765/`;
   再双击一次只会打开已在运行的看板, 不会起第二个服务。
-- `dist/聚水潭数据看板_安装程序_v1.1.7.exe`: **安装包**(约 120MB), 拷到其他 Windows 电脑双击 → 选安装目录 → 安装;
+- `dist/聚水潭数据看板_安装程序_v1.1.8.exe`: **安装包**(约 120MB), 拷到其他 Windows 电脑双击 → 选安装目录 → 安装;
   默认装到当前用户目录 `%LOCALAPPDATA%\Programs\聚水潭数据看板`(不需要管理员权限), 自动创建桌面/开始菜单快捷方式,
   并在「应用和功能」里登记卸载项(安装目录里的 `卸载.exe`, 双击即卸载)。覆盖升级会保留 `Daily IO/`、`out/`、
   `web_profiles/` 与配置文件, 替换全部程序文件和旧 `卸载.exe`; 卸载时删除程序文件, 默认仅保留上述用户数据。
   目标机器需要装在 Chrome 或 Edge(Windows 10/11 一般自带 Edge)以及能访问 erp321.com 的网络; 不需要装 Python。
-  安装包支持静默安装(批量部署): `聚水潭数据看板_安装程序_v1.1.7.exe --silent --dir "D:\Tools\聚水潭数据看板"`。
-- `dist/聚水潭数据看板_v1.1.7_win64.zip`: 约 61MB 的绿色版压缩包, 解压到任意目录即可用(与安装程序装出来的文件相同)。
+  安装包支持静默安装(批量部署): `聚水潭数据看板_安装程序_v1.1.8.exe --silent --dir "D:\Tools\聚水潭数据看板"`。
+- `dist/聚水潭数据看板_v1.1.8_win64.zip`: 约 61MB 的绿色版压缩包, 解压到任意目录即可用(与安装程序装出来的文件相同)。
   (版本号来自 `jushuitan/__init__.py`; 升级时只替换程序文件, `Daily IO/`、`web_profiles/` 与配置文件保留, 详见 `ARCHITECTURE.md`。)
 
 **重新构建** (需要 PyInstaller 6.x 和 Pillow, 仅构建时用):
 
 ```bat
-python build_exe.py               # 先跑 549+51 项自测, 再 PyInstaller 打包, 最后打 zip 和安装程序 exe
+python build_exe.py               # 先跑 549+51+13 项自测, 再 PyInstaller 打包, 最后打 zip 和安装程序 exe
 python build_exe.py --skip-tests  # 跳过自测直接打包
 python build_exe.py --no-zip      # 只生成 dist/聚水潭数据看板 目录
 ```

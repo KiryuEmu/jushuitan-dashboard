@@ -49,7 +49,7 @@ jushuitan-scraper/
 │   ├── static/                # 前端(原生 JS + 手写 SVG, 无构建步骤)
 │   └── test_dashboard.py      # 看板自测(549 项)
 ├── launcher.py                # 打包入口: exe 名区分看板主程序 / worker
-├── build_exe.py + packaging/  # PyInstaller 一键打包: 应用目录+zip、安装程序 installer.py/installer.spec、图标/版本信息/说明
+├── build_exe.py + packaging/  # PyInstaller 一键打包、安装程序、图标/版本信息/说明、安装界面回归 test_installer_gui.py
 ├── run*.bat                   # 源码运行的 Windows 包装
 └── Daily IO/、web_profiles/   # 用户数据(不在代码内, 升级保留)
 ```
@@ -123,7 +123,7 @@ jushuitan-scraper/
 
 ## 五、兼容性与升级冗余设计
 
-- **版本号唯一来源**: `jushuitan/__init__.py` 的 `__version__`(当前版本 1.1.7); `build_exe.py` 读取它生成 `聚水潭数据看板_v<版本>_win64.zip` 和 `聚水潭数据看板_安装程序_v<版本>.exe`; `packaging/version_info.txt`、`version_info_installer.txt` 同步维护。看板 `/api/health` 与安装程序 `--version` 返回同一版本。
+- **版本号唯一来源**: `jushuitan/__init__.py` 的 `__version__`(当前版本 1.1.8); `build_exe.py` 读取它生成 `聚水潭数据看板_v<版本>_win64.zip` 和 `聚水潭数据看板_安装程序_v<版本>.exe`; `packaging/version_info.txt`、`version_info_installer.txt` 同步维护。看板 `/api/health` 与安装程序 `--version` 返回同一版本。
 - **旧入口全部保留**: `jst.py` / `jst_web.py` / `daily_report.py` 只是 shim, 旧命令、旧批处理、旧测试无需改动; 新代码请直接 import `jushuitan.*`。
 - **看板 app.py 门面**: 旧全局变量与函数名(如 `DATA_DIRS`、`SOURCE_CACHE`、`WEB_LOGIN`、`build_scrape_cmd`、`DashboardHandler`)保留为可读写包装, `test_dashboard.py` 仍按路径加载 `dashboard/app.py` 并能注入配置。
 - **升级不动用户数据**: `build_exe.py` 先构建到 `build/dist`(干净), 发布 zip 只从那里打包; 合并到 `dist/聚水潭数据看板/` 时只替换程序目录(`_internal`/exe/说明), `config.ini`、`web_config.ini` 已存在则保留, `Daily IO/`、`web_profiles/`、`dashboard.log` 完全不动。
@@ -131,18 +131,19 @@ jushuitan-scraper/
 - **冻结路径语义**: `jushuitan.common.HERE` 在冻结时 = exe 目录, 源码时 = 项目根; 可写数据都相对它 / 配置解析; 只读资源(static/模板)在 `_MEIPASS`。
 - **运行临时目录**: Playwright 驱动(node)需要可写 TEMP, 受限环境/部分打包环境写系统 %TEMP% 会 EPERM; `jushuitan.runtime.prepare_runtime_temp()` 按 `JST_RUNTIME_TMP` → `<HERE>/runtime_tmp` → `%LOCALAPPDATA%/JushuitanDashboard/tmp` → `~/.jushuitan/tmp` 顺序选可写目录并切换 TEMP/TMP/TMPDIR, 所有子进程经 `runtime_env()` 继承。
 - **依赖面很小**: 核心标准库; 仅 Excel 读写需要 openpyxl, 网页版需要 playwright + 本机 Chrome/Edge。
-- **测试基线**: 看板 549 项 + 网页版 51 项 + 开放平台准确性 30 项; 每次打包前自动跑看板+网页版两组。
+- **测试基线**: 看板 549 项 + 网页版 51 项 + 安装界面 13 项 + 开放平台准确性 30 项; 每次打包前自动跑看板+网页版+安装界面三组。
 
 ## 六、测试与质量
 
 ```bat
 python -X utf8 dashboard/test_dashboard.py   # 看板 549 项
 python -X utf8 jst_web.py selftest           # 网页版 51 项(自动跑 web_test.py)
+python -X utf8 packaging/test_installer_gui.py  # 安装界面 13 项(高 DPI 按钮可见性, 不实际安装)
 python -X utf8 accuracy_test.py              # 开放平台 30 项(模拟服务端)
 python -X utf8 jst.py selftest               # 签名算法自检
 ```
 
-回归约定: 新增/修改功能必须同步更新对应测试并跑全量; 打包前 `build_exe.py` 默认会跑看板+网页版自测(可用 `--skip-tests` 跳过, 不推荐)。
+回归约定: 新增/修改功能必须同步更新对应测试并跑全量; 打包前 `build_exe.py` 默认会跑看板+网页版+安装界面自测(可用 `--skip-tests` 跳过, 不推荐)。
 
 ## 七、已知边界
 

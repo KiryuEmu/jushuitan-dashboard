@@ -125,9 +125,10 @@ def main() -> int:
         _run([sys.executable, "-X", "utf8", str(PACKAGING / "make_icon.py")])
 
     if not args.skip_tests:
-        print("打包前自测: 看板 549 项 + 网页版 51 项...", flush=True)
+        print("打包前自测: 看板 549 项 + 网页版 51 项 + 安装界面 13 项...", flush=True)
         _run([sys.executable, "-X", "utf8", str(HERE / "dashboard" / "test_dashboard.py")])
         _run([sys.executable, "-X", "utf8", str(HERE / "jst_web.py"), "selftest"])
+        _run([sys.executable, "-X", "utf8", str(HERE / "packaging" / "test_installer_gui.py")])
 
     # 每次从干净的临时构建目录出包, 与 dist/聚水潭数据看板 是否已存在无关
     if STAGE_DIST.exists():

@@ -8,9 +8,9 @@
 >
 > 想要"点几下就把数据变成图表"? 有本地**数据看板**: `run_dashboard.bat` 启动, 内置上面两种抓取方式(网页版官方登录与录制从看板一键打开浏览器窗口, 登录 Cookie 自动保存复用; **登录后直接抓订单、抓商品成本价都不用录制**), 抓完自动可视化(**含中国收货地分布地图, 可切换省份饼图**), 并在抓完成本价后自动回填空置的成本价(组合明细汇总 / 供应商报价; 成本表固定为 `Daily IO/商品成本价.xlsx`, 每次抓取成功后直接替换, 看板利润列与销售日报自动读取), 按成本价算出订单的**成本 / 利润 / 利润率**(金额字段可切换, 利润率按收入加权), 还能一键生成**销售日报**(店铺 / 商品销售额、成本、利润、毛利率), 见 [README-DASHBOARD.md](README-DASHBOARD.md)。数据源列表点「打开」可定位到文件; 点「开始抓取」前会自动自检接口(并自动修复临时目录/数据目录/过期或损坏的登录态备份), 不通过就不启动。
 >
-> 要装到其他 Windows 电脑? 用**安装程序** `聚水潭数据看板_安装程序_v1.1.7.exe`(v1.1.7, 见 GitHub Releases 或本地 `dist/`), 双击安装到当前用户目录并创建快捷方式, 不需要装 Python; 已装过旧版直接运行新版即可覆盖升级(保留数据), 卸载双击 `卸载.exe` 即可, 详见 README-DASHBOARD.md 第十节。
+> 要装到其他 Windows 电脑? 用**安装程序** `聚水潭数据看板_安装程序_v1.1.8.exe`(v1.1.8, 见 GitHub Releases 或本地 `dist/`), 双击安装到当前用户目录并创建快捷方式, 不需要装 Python; 已装过旧版直接运行新版即可覆盖升级(保留数据), 卸载双击 `卸载.exe` 即可, 详见 README-DASHBOARD.md 第十节。
 >
-> **源码仓库说明**：Git 仓库不含 `dist/` 构建产物、真实业务数据或登录态。GitHub Release 提供最新安装程序与绿色包（v1.1.7）；更早版本请见 [CHANGELOG.md](CHANGELOG.md)（首次归档前未保存旧版代码快照，v1.1.6 为首次归档版本）。目录结构见下。
+> **源码仓库说明**：Git 仓库不含 `dist/` 构建产物、真实业务数据或登录态。GitHub Release 提供最新安装程序与绿色包（v1.1.8）；更早版本请见 [CHANGELOG.md](CHANGELOG.md)（首次归档前未保存旧版代码快照，v1.1.6 为首次归档版本）。目录结构见下。
 
 ---
 
@@ -47,6 +47,7 @@ jushuitan-scraper/
 │   ├── preflight.py    抓取前自检(浏览器/接口探测/结果汇总/自动修复)
 │   ├── static/         前端页面(原生 JS + 手写 SVG)
 │   ├── test_dashboard.py  看板 549 项自测
+│   └── (安装界面回归见 packaging/test_installer_gui.py, 13 项)
 │   ├── make_demo.py    生成演示数据
 │   └── shots/          本地界面截图(可能含运行数据, 默认不入库; 见 docs 产品汇总)
 ├── run_dashboard.bat   双击启动看板(抓取+可视化+销售日报)
@@ -56,8 +57,8 @@ jushuitan-scraper/
 └── Daily IO/           默认输出目录(每次抓取一个 Excel, 文件名=抓取时间; 成本表例外: 固定 商品成本价.xlsx)
 ```
 
-> 当前为 v1.1.7(早前 2.x 为内部迭代版本): 核心代码在 `jushuitan/` 包, `jst.py` / `jst_web.py` / `daily_report.py` 保留为兼容入口, 原有命令行用法不变。
-> 打包/安装脚本在 `build_exe.py` 与 `packaging/`(`installer.py` + `installer.spec` 生成安装程序 exe)。
+> 当前为 v1.1.8(早前 2.x 为内部迭代版本): 核心代码在 `jushuitan/` 包, `jst.py` / `jst_web.py` / `daily_report.py` 保留为兼容入口, 原有命令行用法不变。
+> 打包/安装脚本在 `build_exe.py` 与 `packaging/`(`installer.py` + `installer.spec` 生成安装程序 exe); `packaging/test_installer_gui.py` 是安装/卸载窗口在高 DPI 下的按钮可见性回归(13 项, 打包前自动运行)。
 
 ---
 

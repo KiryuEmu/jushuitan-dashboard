@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 1, 7, 0),
-    prodvers=(1, 1, 7, 0),
+    filevers=(1, 1, 8, 0),
+    prodvers=(1, 1, 8, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -16,11 +16,11 @@ VSVersionInfo(
         '080404b0',
         [StringStruct('CompanyName', '聚水潭数据看板'),
          StringStruct('FileDescription', '聚水潭数据看板 安装程序'),
-         StringStruct('FileVersion', '1.1.7'),
+         StringStruct('FileVersion', '1.1.8'),
          StringStruct('InternalName', 'jushuitan-installer'),
          StringStruct('OriginalFilename', '聚水潭数据看板_安装程序.exe'),
          StringStruct('ProductName', '聚水潭数据看板'),
-         StringStruct('ProductVersion', '1.1.7')])
+         StringStruct('ProductVersion', '1.1.8')])
     ]),
     VarFileInfo([VarStruct('Translation', [2052, 1200])])
   ]

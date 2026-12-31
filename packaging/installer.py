@@ -69,7 +69,7 @@ def app_version() -> str:
                 return m.group(1)
         except OSError:
             pass
-    return "1.1.7"
+    return "1.1.8"
 
 
 def payload_path(override: str = "") -> Path:
@@ -574,6 +574,27 @@ def _enable_dpi() -> None:
         pass
 
 
+def _fit_window(root, min_w: int, min_h: int) -> None:
+    """按内容实际需要定尺寸并居中，保证高 DPI 字体放大后底部操作按钮仍可见。"""
+    root.update_idletasks()
+    sw = max(1, int(root.winfo_screenwidth()))
+    sh = max(1, int(root.winfo_screenheight()))
+    need_w = max(min_w, int(root.winfo_reqwidth()))
+    need_h = max(min_h, int(root.winfo_reqheight()))
+    # 预留窗口边框与任务栏空间；仅当内容超过屏幕可用区域时才限制高度。
+    max_w = max(320, sw - 40)
+    max_h = max(240, sh - 96)
+    w = min(need_w, max_w)
+    h = min(need_h, max_h)
+    x = max(0, (sw - w) // 2)
+    y = max(0, (sh - h) // 2 - 24)
+    y = min(y, max(0, sh - h))
+    root.geometry("{}x{}+{}+{}".format(w, h, x, y))
+    # 正常情况固定窗口；极端小屏幕上允许用户最大化以看到被限制的内容。
+    fits = need_w <= max_w and need_h <= max_h
+    root.resizable(not fits, not fits)
+
+
 def run_gui_uninstall(version: str, app_dir: Path | None = None) -> int:
     import tkinter as tk
     from tkinter import messagebox, ttk
@@ -581,25 +602,26 @@ def run_gui_uninstall(version: str, app_dir: Path | None = None) -> int:
     app_dir = Path(app_dir).expanduser().resolve() if app_dir else detect_install_dir()
     root = tk.Tk()
     root.title("卸载 " + APP_NAME)
-    root.geometry("520x300")
-    root.resizable(False, False)
     style = ttk.Style()
     try:
         style.theme_use("vista")
     except Exception:
         pass
-    frm = ttk.Frame(root, padding=18)
+    # 先固定底部按钮栏，再填充上方内容：即使系统字体放大、内容变高，按钮也不会被挤出窗口。
+    footer = ttk.Frame(root, padding=(18, 0, 18, 18))
+    footer.pack(fill="x", side="bottom")
+    btns = ttk.Frame(footer)
+    btns.pack(fill="x")
+    frm = ttk.Frame(root, padding=(18, 18, 18, 8))
     frm.pack(fill="both", expand=True)
     ttk.Label(frm, text="卸载 " + APP_NAME + " v" + version, font=("Microsoft YaHei UI", 14, "bold")).pack(anchor="w")
     ttk.Label(frm, text="安装目录: " + str(app_dir), wraplength=470).pack(anchor="w", pady=(8, 2))
     keep_var = tk.BooleanVar(value=True)
-    ttk.Checkbutton(frm, text="保留我的数据（Daily IO 抓取结果、out、登录态 web_profiles、config.ini / web_config.ini）", variable=keep_var).pack(anchor="w", pady=(12, 2))
-    status = ttk.Label(frm, text="点击「卸载」只移除程序本体; 取消勾选则连同数据一起删除, 不可恢复。", wraplength=470)
+    ttk.Checkbutton(frm, text="卸载时保留我的业务数据（Daily IO、out、登录态与配置）", variable=keep_var).pack(anchor="w", pady=(12, 2))
+    status = ttk.Label(frm, text="默认只移除程序本体; 取消勾选则连同 Daily IO、out、web_profiles、config.ini / web_config.ini 一起删除, 不可恢复。", wraplength=470)
     status.pack(anchor="w", pady=(6, 2))
     bar = ttk.Progressbar(frm, mode="determinate", maximum=100)
     bar.pack(fill="x", pady=(10, 8))
-    btns = ttk.Frame(frm)
-    btns.pack(fill="x", side="bottom")
     def do_close():
         root.destroy()
     def finish(ok: bool, state: dict):
@@ -632,6 +654,7 @@ def run_gui_uninstall(version: str, app_dir: Path | None = None) -> int:
     b2.pack(side="right", padx=(8, 0))
     b1 = ttk.Button(btns, text="卸载", command=start)
     b1.pack(side="right")
+    _fit_window(root, 520, 300)
     root.mainloop()
     return 0
 
@@ -642,8 +665,6 @@ def run_gui_install(version: str, payload: Path, initial_dir: Path, existing_ver
     _enable_dpi()
     root = tk.Tk()
     root.title(APP_NAME + " 安装程序 v" + version)
-    root.geometry("620x480")
-    root.resizable(False, False)
     if FROZEN and (MEIPASS / "icon.ico").exists():
         try:
             root.iconbitmap(str(MEIPASS / "icon.ico"))
@@ -654,7 +675,12 @@ def run_gui_install(version: str, payload: Path, initial_dir: Path, existing_ver
         style.theme_use("vista")
     except Exception:
         pass
-    frm = ttk.Frame(root, padding=20)
+    # 先固定底部按钮栏，再填充上方内容：即使系统字体放大、内容变高，按钮也不会被挤出窗口。
+    footer = ttk.Frame(root, padding=(20, 0, 20, 20))
+    footer.pack(fill="x", side="bottom")
+    btns = ttk.Frame(footer)
+    btns.pack(fill="x")
+    frm = ttk.Frame(root, padding=(20, 20, 20, 8))
     frm.pack(fill="both", expand=True)
     ttk.Label(frm, text=APP_NAME + " v" + version, font=("Microsoft YaHei UI", 18, "bold")).pack(anchor="w")
     ttk.Label(frm, text="聚水潭 ERP 数据抓取、可视化看板与销售日报", font=("Microsoft YaHei UI", 10)).pack(anchor="w", pady=(2, 12))
@@ -685,8 +711,6 @@ def run_gui_install(version: str, payload: Path, initial_dir: Path, existing_ver
     status.pack(anchor="w", pady=(4, 4))
     bar = ttk.Progressbar(frm, mode="determinate", maximum=100)
     bar.pack(fill="x", pady=(2, 12))
-    btns = ttk.Frame(frm)
-    btns.pack(fill="x", side="bottom")
     result = {"ok": False, "app_dir": None}
     def finish(ok: bool, state: dict, launch: bool):
         if ok:
@@ -738,6 +762,7 @@ def run_gui_install(version: str, payload: Path, initial_dir: Path, existing_ver
     b2.pack(side="right", padx=(8, 0))
     b1 = ttk.Button(btns, text="开始安装", command=start)
     b1.pack(side="right")
+    _fit_window(root, 620, 480)
     root.mainloop()
     return 0 if result["ok"] else 1
 

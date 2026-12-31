@@ -9,5 +9,5 @@
     jushuitan.web      网页版接口(浏览器会话/录制/内置订单与成本价/CLI)
     jushuitan.report   销售日报聚合
 """
-__version__ = "1.1.7"
+__version__ = "1.1.8"
 APP_ID = "jushuitan-dashboard"
